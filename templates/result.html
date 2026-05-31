@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Hasil - GiziLoka</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+            
+            <!-- Memanggil gambar logo dari folder static -->
+            <img src="{{ url_for('static', filename='logo_giziloka.png') }}" alt="Logo GiziLoka" height="42">
+            
+        </div>
+        <a href="/" class="btn-back">Kembali ke Beranda</a>
+    </header>
+
+    <main class="dashboard-container">
+        
+        <div class="dashboard-row">
+            <div class="card info-card">
+                <h3>Informasi Pengguna</h3>
+                <ul>
+                    <li><strong>Umur:</strong> {{ user.umur_tahun }} Tahun, {{ user.umur_bulan }} Bulan</li>
+                    <li><strong>Jenis Kelamin:</strong> {{ user.jenis_kelamin }}</li>
+                    <li><strong>Fase Usia:</strong> <span class="badge">{{ user.fase_usia }}</span></li>
+                </ul>
+            </div>
+            <div class="card status-card">
+                <h3>Evaluasi Status Gizi</h3>
+                <h1 class="status-text">{{ user.status_gizi }}</h1>
+                <p>Status Gizi didasarkan pada perhitungan standar Kemenkes/IMT.</p>
+            </div>
+            <div class="card cluster-card">
+                <h3>Cluster Kebutuhan Nutrisi</h3>
+                <h1 class="cluster-text">{{ user.cluster_label }}</h1>
+                <p>K-Means Clustering Result</p>
+            </div>
+        </div>
+
+        <div class="dashboard-row">
+            <div class="card chart-card">
+                <h3>Visualisasi Kebutuhan Nutrisi (AKG)</h3>
+                <canvas id="akgChart"></canvas>
+            </div>
+            <div class="card akg-card">
+                <h3>Angka Kecukupan Gizi Harian</h3>
+                <table class="data-table">
+                    <tr><th>Komponen</th><th>Kebutuhan</th></tr>
+                    <tr><td>Energi</td><td>{{ akg.energi_kkal }} kkal</td></tr>
+                    <tr><td>Protein</td><td>{{ akg.protein_g }} g</td></tr>
+                    <tr><td>Lemak Total</td><td>{{ akg.lemak_total_g }} g</td></tr>
+                    <tr><td>Karbohidrat</td><td>{{ akg.karbohidrat_g }} g</td></tr>
+                    <tr><td>Serat</td><td>{{ akg.serat_g }} g</td></tr>
+                    <tr><td>Natrium</td><td>{{ akg.natrium_mg }} mg</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card recommendation-card">
+            <h3>Rekomendasi Makanan (Content-Based)</h3>
+            
+            {% if pesan_edukasi %}
+                <div class="alert alert-info">{{ pesan_edukasi }}</div>
+            {% else %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Nama Makanan</th>
+                            <th>Energi (kkal)</th>
+                            <th>Protein (g)</th>
+                            <th>Lemak (g)</th>
+                            <th>Karbohidrat (g)</th>
+                            <th>Serat (g)</th>
+                            <th>Natrium (mg)</th>
+                            <th>Similarity Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in rekomendasi %}
+                        <tr>
+                            <td><strong>{{ item.nama_makanan }}</strong></td>
+                            <td>{{ item.energi_kkal }}</td>
+                            <td>{{ item.protein_g }}</td>
+                            <td>{{ item.lemak_total_g }}</td>
+                            <td>{{ item.karbohidrat_g }}</td>
+                            <td>{{ item.serat_g }}</td>
+                            <td>{{ item.natrium_mg }}</td>
+                            <td><span class="badge score-badge">{{ item.similarity_score }}%</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </div>
+    </main>
+
+    <script id="chartData" type="application/json">
+        {{ chart_data|safe }}
+    </script>
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>

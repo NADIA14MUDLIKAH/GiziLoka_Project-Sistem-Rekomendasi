@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard GiziLoka</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header class="navbar">
+        <div class="brand-logo">
+            <img src="{{ url_for('static', filename='logo_giziloka.png') }}"
+                alt="Logo GiziLoka"
+                class="logo-img">
+
+            <div class="logo-text">
+                <span class="gizi-text">Gizi</span><span class="loka-text">Loka</span>
+            </div>
+        </div>
+
+        {% if request.path != '/' %}
+        <a href="/" class="btn-back">← Kembali</a>
+        {% endif %}
+    </header>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="form-header">
+                <h2>Evaluasi Gizi</h2>
+                <p>Masukkan data pengguna</p>
+            </div>
+            
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+
+            <form action="/" method="POST">
+                <div class="form-group-row">
+                    <div class="form-group">
+                        <label>Umur (Tahun)</label>
+                        <input type="number" name="umur_tahun" min="0" required placeholder="Cth: 2" value="{{ user.umur_tahun if user else '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Umur (Bulan)</label>
+                        <input type="number" name="umur_bulan" min="0" max="11" required value="{{ user.umur_bulan if user else '0' }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Jenis Kelamin</label>
+                    <select name="jenis_kelamin" required>
+                        <option value="Laki-laki" {% if user and user.jenis_kelamin == 'Laki-laki' %}selected{% endif %}>Laki-laki</option>
+                        <option value="Perempuan" {% if user and user.jenis_kelamin == 'Perempuan' %}selected{% endif %}>Perempuan</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Berat Badan (kg)</label>
+                    <input type="number" name="berat_badan" step="0.1" required placeholder="Cth: 12.5" value="{{ request.form.get('berat_badan', '') }}">
+                </div>
+                <div class="form-group">
+                    <label>Tinggi Badan (cm)</label>
+                    <input type="number" name="tinggi_badan" step="0.1" required placeholder="Cth: 85.0" value="{{ request.form.get('tinggi_badan', '') }}">
+                </div>
+
+                <button type="submit" class="btn-primary">Proses Data</button>
+            </form>
+        </aside>
+
+        <main class="main-content">
+            {% if user %}
+                <div class="dashboard-row">
+                    <div class="card info-card">
+                        <h3>Informasi Pengguna</h3>
+                        <ul>
+                            <li><strong>Umur:</strong> {{ user.umur_tahun }} Thn, {{ user.umur_bulan }} Bln</li>
+                            <li><strong>Gender:</strong> {{ user.jenis_kelamin }}</li>
+                            <li><strong>Fisik:</strong> {{ user.berat_badan }} kg, {{ user.tinggi_badan }} cm</li>
+                            <li><strong>Fase:</strong> <span class="badge">{{ user.fase_usia }}</span></li>
+                        </ul>
+                    </div>
+                    <div class="card status-card">
+                        <h3>Status Gizi</h3>
+                        <h1 class="status-text {% if 'Normal' in user.status_gizi or 'Baik' in user.status_gizi %}status-normal{% else %}status-warning{% endif %}">
+                            {{ user.status_gizi }}
+                        </h1>
+                    </div>
+
+                    <div class="card cluster-card">
+                        <h3>Cluster Kebutuhan</h3>
+                        <h1 class="cluster-text">
+                            {{ user.cluster_label }}
+                        </h1>
+                    </div>
+                </div>
+
+                <div class="dashboard-row">
+                    <div class="card chart-card">
+                        <h3>Visualisasi AKG</h3>
+                        <canvas id="akgChart"></canvas>
+                    </div>
+                    <div class="card akg-card">
+                        <h3>Target AKG Harian</h3>
+                        <table class="data-table">
+                            <tr><th>Komponen</th><th>Kebutuhan</th></tr>
+                            <tr><td>Energi</td><td>{{ akg.energi_kkal }} kkal</td></tr>
+                            <tr><td>Protein</td><td>{{ akg.protein_g }} g</td></tr>
+                            <tr><td>Lemak Total</td><td>{{ akg.lemak_total_g }} g</td></tr>
+                            <tr><td>Karbohidrat</td><td>{{ akg.karbohidrat_g }} g</td></tr>
+                            <tr><td>Serat</td><td>{{ akg.serat_g }} g</td></tr>
+                            <tr><td>Natrium</td><td>{{ akg.natrium_mg }} mg</td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card recommendation-card">
+                    <h3>Top 5 Rekomendasi Makanan</h3>
+                    {% if pesan_edukasi %}
+                        <div class="alert alert-info">{{ pesan_edukasi }}</div>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nama Makanan</th>
+                                        <th>Energi</th>
+                                        <th>Protein</th>
+                                        <th>Lemak</th>
+                                        <th>Karbo</th>
+                                        <th>Serat</th>
+                                        <th>Natrium</th>
+                                        <th>Similarity</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in rekomendasi %}
+                                    <tr>
+                                        <td><strong>{{ item.nama_makanan }}</strong></td>
+                                        <td>{{ item.energi_kkal }}</td>
+                                        <td>{{ item.protein_g }}</td>
+                                        <td>{{ item.lemak_total_g }}</td>
+                                        <td>{{ item.karbohidrat_g }}</td>
+                                        <td>{{ item.serat_g }}</td>
+                                        <td>{{ item.natrium_mg }}</td>
+                                        <td><span class="badge score-badge">{{ item.similarity_score }}%</span></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <img src="{{ url_for('static', filename='logo_giziloka.png') }}" alt="Logo" width="100" style="opacity: 0.5; margin-bottom: 1rem;">
+                    <h2>Selamat Datang di GiziLoka</h2>
+                    <p>Silakan masukkan data balita atau lansia pada panel di sebelah kiri untuk melihat evaluasi status gizi dan rekomendasi makanan.</p>
+                </div>
+            {% endif %}
+        </main>
+    </div>
+
+    {% if user %}
+    <script id="chartData" type="application/json">
+        {{ chart_data|safe }}
+    </script>
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+    {% endif %}
+</body>
+</html>
